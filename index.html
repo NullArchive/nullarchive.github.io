@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Krillion &middot; Daily Dive, Multiplayer &amp; Custom Dives</title>
+    <meta name="description" content="Krillion is a free daily word game: seven prompts, 25 seconds each, and the rarer your right answer, the deeper you sink. Play the daily krillion, multiplayer with friends, or make your own custom krillion.">
+    <meta name="theme-color" content="#050a14">
+    <link rel="icon" href="/favicon.ico" sizes="48x48">
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Krillion">
+    <meta property="og:title" content="Krillion &middot; How deep can you go?">
+    <meta property="og:description" content="Seven prompts a day. Rare answers sink you deeper. Obvious ones barely count.">
+    <meta property="og:url" content="https://krillion.ca/">
+    <meta property="og:image" content="https://krillion.ca/og.png?v=2">
+    <meta name="twitter:card" content="summary_large_image">
+    <link rel="stylesheet" href="/fonts/vt323.css">
+    <script src="/api-shim.js"></script>
+    <link rel="canonical" href="https://krillion.ca/">
+    <link rel="stylesheet" href="/assets/style.fa41a968be.css">
+    <script type="application/ld+json">
+        {
+            "@context": "https://schema.org",
+            "@type": "VideoGame",
+            "name": "Krillion",
+            "alternateName": ["krillion.ca", "Krillion unblocked", "Krillion game", "Krillion daily dive", "Krillion Archive", "Krillion Unlimited", "Krillion Classroom", "Krillion for teachers", "Make your own Krillion", "Custom Krillion"],
+            "url": "https://krillion.ca/",
+            "description": "Free daily word game: name the rarest right answer to sink deeper. Daily dive, multiplayer and custom dives. Unblocked, runs in any browser, Chromebooks included.",
+            "genre": ["Word game", "Trivia", "Party game"],
+            "gamePlatform": ["Web browser", "Chromebook"],
+            "applicationCategory": "Game",
+            "operatingSystem": "Any",
+            "isAccessibleForFree": true,
+            "offers": {
+                "@type": "Offer",
+                "price": "0",
+                "priceCurrency": "USD"
+            }
+        }
+    </script>
+</head>
+
+<body class="bg-art" bgcolor="#071e33" text="#d6e6ef" link="#4de3ff" vlink="#4de3ff">
+    <!-- the page art draws once, behind the cards; app.js removes this class when a dive takes the screen -->
+
+    <div id="scene" aria-hidden="true">
+        <div class="sea">
+            <div id="fishes"></div>
+            <div class="shade" id="shade"></div>
+        </div>
+        <div id="world">
+            <div class="sky"><svg class="cloud c1" viewBox="0 0 64 20" shape-rendering="crispEdges"><path d="M8 20V16H4V12H10V8H18V4H28V0H40V4H46V8H54V12H60V16H64V20Z" fill="#fff"/><path d="M4 20V16H64V20Z" fill="#dfeaf3"/></svg><svg class="cloud c2" viewBox="0 0 64 20"
+                    shape-rendering="crispEdges"><path d="M8 20V16H4V12H10V8H18V4H28V0H40V4H46V8H54V12H60V16H64V20Z" fill="#fff"/><path d="M4 20V16H64V20Z" fill="#dfeaf3"/></svg><svg class="cloud c3" viewBox="0 0 64 20" shape-rendering="crispEdges"><path d="M8 20V16H4V12H10V8H18V4H28V0H40V4H46V8H54V12H60V16H64V20Z" fill="#fff"/><path d="M4 20V16H64V20Z" fill="#dfeaf3"/></svg></div>
+            <svg class="wave" viewBox="0 0 400 14" preserveAspectRatio="none">
+    <path d="M0 7 Q25 1 50 7 T100 7 T150 7 T200 7 T250 7 T300 7 T350 7 T400 7 V14 H0Z" fill="#1f5c88"/>
+    <path d="M0 7 Q25 1 50 7 T100 7 T150 7 T200 7 T250 7 T300 7 T350 7 T400 7" fill="none" stroke="#9fdbe6" stroke-width="1.5"/>
+  </svg>
+            <svg class="boat" viewBox="0 0 48 30" shape-rendering="crispEdges">
+    <rect x="22" y="0" width="2" height="18" fill="#10243a"/>
+    <rect x="13" y="2" width="9" height="5" fill="#ff6f96"/>
+    <rect x="11" y="4" width="4" height="4" fill="#ff6f96"/>
+    <rect x="16" y="16" width="14" height="2" fill="#10243a"/>
+    <rect x="17" y="18" width="12" height="5" fill="#10243a"/>
+    <rect x="19" y="19" width="2" height="3" fill="#5f8fa8"/>
+    <rect x="24" y="19" width="2" height="3" fill="#d6e6ef"/>
+    <rect x="34" y="21" width="9" height="2" fill="#10243a"/>
+    <path d="M1 23h44v1h-2v2h-2v2h-2v1H8v-1H5v-2H3v-2H1z" fill="#10243a"/>
+  </svg>
+            <div class="ruler" id="ruler"></div>
+            <div id="marks"></div>
+            <div id="ladder"></div>
+        </div>
+        <img id="krill" src="/tiers/krillion.png" alt="">
+    </div>
+    <div class="scan"></div>
+
+    <header id="hud" hidden>
+        <div class="stat panel" id="hudDepth"><small>DEPTH</small><b id="depthLbl">0m</b></div>
+        <div class="rounds">
+            <div id="squares"></div><small id="roundLbl">PROMPT 1 OF 7</small></div>
+        <div class="stat panel" id="hudScore"><small>SCORE</small><b id="scoreLbl">0</b></div>
+    </header>
+    <a id="brandTop" href="/" aria-label="krillion.ca home">krillion.ca</a>
+    <div id="wm"><a href="/">krillion.ca</a></div>
+    <button class="corner" id="menuBtn" aria-label="Menu" aria-expanded="false">&#9776;</button>
+    <a class="br-return" id="brReturn" href="/code">&larr; Community dives</a>
+    <button class="corner" id="exitBtn" type="button" aria-label="Leave room" title="Leave room" hidden><svg viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 2h8v2H4v12h6v2H2z M8 9h8V7h-2V5h2v2h2v2h2v2h-2v2h-2v2h-2v-2h2v-2H8z"/></svg></button>
+    <button class="corner" id="muteBtn" aria-label="Toggle sound">&#9834;</button>
+    <button class="corner" id="wardBtn" type="button" aria-label="Open wardrobe" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 20 20" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="M4 3H8V5H4Z M12 3H16V5H12Z M2 5H18V9H2Z M5 9H15V17H5Z M9 5H11V7H9Z"/></svg></button>
+    <div class="ward-back" id="wardrobe" hidden>
+        <div class="ward-dlg" role="dialog" aria-modal="true" aria-label="Wardrobe" tabindex="-1"><button class="ward-x" id="wardClose" type="button" aria-label="Close wardrobe">&times;</button>
+            <div class="ward-grid" id="wardGrid" role="group" aria-label="Dive buddy"></div>
+        </div>
+    </div>
+
+    <nav id="menu" hidden aria-label="Menu">
+        <div class="mnu-card panel">
+            <div class="mnu-head">
+                <div>
+                    <div class="mnu-eyebrow">KRILLION</div>
+                    <div class="mnu-title">MENU</div>
+                </div>
+                <button class="mnu-x" id="menuClose" type="button" aria-label="Close menu">X</button>
+            </div>
+            <div class="mnu-sec"><span>DIVE IN</span></div>
+            <div class="mnu-grid">
+                <a class="mnu-tile mnu-home" href="/"><span class="ic">&#8962;</span>Home</a>
+                <a class="mnu-tile" href="/daily"><svg class="ic" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M9 2h2v10h5v2h-2v2h-2v2H8v-2H6v-2H4v-2h5z" fill-rule="evenodd"/></svg>Daily dive</a>
+                <a class="mnu-tile" href="/create"><svg class="ic" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 2h6v6H2z M12 2h6v6h-6z M2 12h6v6H2z M12 12h6v6h-6z" fill-rule="evenodd"/></svg>Create a dive</a>
+                <a class="mnu-tile" href="/code"><span class="ic">&#9654;</span>Play a dive</a>
+                <a class="mnu-tile" href="/archive"><span class="ic">&#10226;</span>Archive</a>
+                <a class="mnu-tile" href="/party"><svg class="ic" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M3 3h5v5H3z M12 3h5v5h-5z M1 10h9v7H1z M10 10h9v7h-9z" fill-rule="evenodd"/></svg>Multiplayer</a>
+                <a class="mnu-tile" href="/leaderboard"><svg class="ic" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M5 2h10v2h3v4h-1v1h-1v1h-2v1h-1v2h-2v2h3v1h1v2H5v-2h1v-1h3v-2H7v-2H6v-1H4V9H3V8H2V4h3z M4 5v2h1V5z M15 5v2h1V5z" fill-rule="evenodd"/></svg>Leaderboards</a>
+                <a class="mnu-tile" href="/account"><svg class="ic" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M7 2h6v2h2v6h-2v2H7v-2H5V4h2z M5 14h10v2h2v3H3v-3h2z" fill-rule="evenodd"/></svg>My Krillion</a>
+                <a class="mnu-tile" href="/how"><svg class="ic" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M5 2h10v2h2v6h-2v2h-4v2H8v-4h5V6H7v2H3V4h2z M8 16h3v3H8z" fill-rule="evenodd"/></svg>How to play</a>
+                <a class="mnu-tile" href="/classroom"><svg class="ic" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M2 3H18V14H11V16H14V18H6V16H9V14H2Z M4 5V12H16V5Z M6 7H12V8H6Z M6 9H10V10H6Z" fill-rule="evenodd"/></svg>Classroom</a>
+                <button class="mnu-tile" id="menuSurvey" type="button"><svg class="ic" viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 4H14V6H16V14H14V16H6V14H4V6H6Z M8 8H12V12H8Z" fill-rule="evenodd"/></svg>Survey</button>
+            </div>
+            <a class="mnu-try" href="https://stumpion.com" target="_blank" rel="noopener noreferrer"><svg class="mnu-try-ic" viewBox="0 0 16 16" width="22" height="22" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M6 1h4v1h2v1h1v2h1v3h-1v1h-2v1H5V9H3V8H2V5h1V3h1V2h2z"/><path d="M7 10h2v4h2v1H5v-1h2z" fill="#c98a4b"/></svg><span class="mnu-try-t"><b>Try Stumpion</b><small>You asked for more games, so we made another!</small></span><span class="mnu-try-go" aria-hidden="true">&#8599;</span></a>
+            <div class="mnu-foot"><a href="/blog/">Blog</a> &middot; <a href="/legal/privacy.html">Privacy</a> &middot; <a href="/legal/terms.html">Terms</a> &middot; <a href="https://www.instagram.com/krillion.ca/" target="_blank" rel="noopener noreferrer">Instagram</a> &middot;
+                <a href="https://discord.gg/JgrXurnJgm" target="_blank" rel="noopener noreferrer">Discord</a><a class="mnu-kofi" href="https://ko-fi.com/playkrillion" target="_blank" rel="noopener noreferrer" title="Support Krillion on Ko-fi" aria-label="Support Krillion on Ko-fi"><span>Keep krillion.ca free!</span><svg viewBox="0 0 16 14" width="22" height="19" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><rect x="4" y="0" width="1" height="2"/><rect x="5" y="2" width="1" height="1"/><rect x="7" y="0" width="1" height="2"/><rect x="8" y="2" width="1" height="1"/><rect x="1" y="4" width="11" height="1"/><rect x="1" y="5" width="1" height="6"/><rect x="11" y="5" width="1" height="6"/><rect x="2" y="11" width="9" height="1"/><rect x="12" y="5" width="2" height="1"/><rect x="14" y="6" width="1" height="3"/><rect x="12" y="9" width="2" height="1"/><rect x="0" y="13" width="13" height="1"/><rect x="5" y="6" width="1" height="1" fill="#ff5d8f"/><rect x="7" y="6" width="1" height="1" fill="#ff5d8f"/><rect x="4" y="7" width="5" height="1" fill="#ff5d8f"/><rect x="5" y="8" width="3" height="1" fill="#ff5d8f"/><rect x="6" y="9" width="1" height="1" fill="#ff5d8f"/></svg></a></div>
+            <div class="mnu-note">Your timer keeps running while the menu is open.</div>
+        </div>
+    </nav>
+
+    <section id="homeCard" hidden>
+        <!-- latest update note at the top of the home page; "suggest something" goes to the suggestions webhook -->
+        <div class="h-update" id="homeUpdate">
+            <div class="h-ticker" aria-label="Latest update: version 0.5">
+                <div class="h-tick-track"><span>KRILLION v0.5</span><i>&#9671;</i><span>Dec 8, 2026</span><i>&#9671;</i><span>NEW: multiplayer anti-cheat (leave the tab mid-round and that round is skipped)</span><i>&#9671;</i><span>The Krillion blog and guides</span><i>&#9671;</i><span>Rename tiers and change their points</span><i>&#9671;</i><span>Other spellings for answers</span><i>&#9671;</i><span>Prompt tabs and paste a list in the dive maker</span><i>&#9671;</i><span>750 answers per prompt</span><i>&#9671;</i><span>Rare finds by tier</span><i>&#9671;</i><span>Multiplayer win streaks</span><i>&#9671;</i><span>Report or vote-kick from one menu</span><i>&#9671;</i><span>KRILLION v0.5</span><i>&#9671;</i><span>Dec 8, 2026</span><i>&#9671;</i><span>NEW: multiplayer anti-cheat (leave the tab mid-round and that round is skipped)</span><i>&#9671;</i><span>The Krillion blog and guides</span><i>&#9671;</i><span>Rename tiers and change their points</span><i>&#9671;</i><span>Other spellings for answers</span><i>&#9671;</i><span>Prompt tabs and paste a list in the dive maker</span><i>&#9671;</i><span>750 answers per prompt</span><i>&#9671;</i><span>Rare finds by tier</span><i>&#9671;</i><span>Multiplayer win streaks</span><i>&#9671;</i><span>Report or vote-kick from one menu</span><i>&#9671;</i></div>
+            </div>
+            <button type="button" class="h-upd-sug" id="homeSugOpen">suggest something</button>
+            <form class="h-upd-form" id="homeSugForm" hidden autocomplete="off"><input class="field" id="homeSugText" maxlength="300" placeholder="your idea…"><button class="btn dark" id="homeSugSend">send</button></form>
+            <div class="h-upd-msg" id="homeSugMsg" aria-live="polite"></div>
+        </div>
+        <div class="hTitle">
+            <h1 class="glitch"><span>K</span><span>R</span><span>I</span><span>L</span><span>L</span><span>I</span><span>O</span><span>N</span></h1>
+            <div class="tagline">Daily Trivia Dive & Custom Dive Creator</div>
+            <div class="subline">7 prompts &middot; 25 seconds each &middot; rarer answers sink deeper</div>
+        </div>
+        <div class="hDock">
+            <div class="hInner">
+                <details class="howto">
+                    <summary>How to play</summary>
+                    <ul>
+                        <li>Seven prompts, same for everyone</li>
+                        <li>Name something in 25 seconds</li>
+                        <li>Rarer answers sink you deeper</li>
+                        <li>Obvious ones barely count</li>
+                    </ul>
+                </details>
+                <div class="mpRow"><a class="mpBtn" href="/party"><span class="mpBadge">NEW</span><img src="/tiers/krillion.png" alt="" width="30" height="30"><span class="mpName">MULTIPLAYER</span><span class="mpCount" id="mpCount"></span></a>
+                    <a class="mpBtn featBtn" href="/community" id="featBtn" hidden><span class="mpBadge featBadge">FEATURED DIVE</span><span class="featTxt"><span class="mpName featName" id="featName"></span><span class="featSub" id="featSub"></span></span></a></div>
+                <a class="beginBtn" href="/daily" id="dailyBtn">&#9660; Begin descent &#9660;</a>
+                <div class="hMeta"><span class="hBest"><span id="bestLbl"></span><span id="diveLbl"></span></span><span class="hLinks"><a href="/archive">Archive &infin;</a><a href="/create">Create a dive</a><a href="/code">Play a dive</a></span><span class="hLinks hDiveLinks"><a href="#" id="diveDetails">Scores &amp; details</a><a href="/">Daily dive</a><a href="/create">Make your own</a></span></div>
+                <div class="hLegal"><a href="/how">Rules</a> &middot; <a href="/legal/privacy.html">Privacy</a> &middot; <a href="/legal/terms.html">Terms</a> <span class="hBlog">&middot; <a href="/blog/">Blog</a></span><span class="hKofi"> &middot; <a class="hKofiA" href="https://ko-fi.com/playkrillion" target="_blank" rel="noopener noreferrer" title="Support Krillion on Ko-fi">Keep krillion.ca free! <svg viewBox="0 0 16 14" width="15" height="13" shape-rendering="crispEdges" fill="currentColor" aria-hidden="true"><rect x="4" y="0" width="1" height="2"/><rect x="5" y="2" width="1" height="1"/><rect x="7" y="0" width="1" height="2"/><rect x="8" y="2" width="1" height="1"/><rect x="1" y="4" width="11" height="1"/><rect x="1" y="5" width="1" height="6"/><rect x="11" y="5" width="1" height="6"/><rect x="2" y="11" width="9" height="1"/><rect x="12" y="5" width="2" height="1"/><rect x="14" y="6" width="1" height="3"/><rect x="12" y="9" width="2" height="1"/><rect x="0" y="13" width="13" height="1"/><rect x="5" y="6" width="1" height="1" fill="#ff5d8f"/><rect x="7" y="6" width="1" height="1" fill="#ff5d8f"/><rect x="4" y="7" width="5" height="1" fill="#ff5d8f"/><rect x="5" y="8" width="3" height="1" fill="#ff5d8f"/><rect x="6" y="9" width="1" height="1" fill="#ff5d8f"/></svg></a></span>
+                    <span
+                        class="hConsent" hidden> &middot; <a href="#" id="consentLink">Privacy &amp; cookie settings</a></span><span class="hShare"> &middot; <a href="#" id="diveShare">Share link</a></span></div>
+            </div>
+        </div>
+    </section>
+
+    <section id="promptCard" class="card panel" hidden>
+        <div class="eyebrow" id="promptEyebrow">PROMPT 1 OF 7</div>
+        <h2 id="promptText"></h2>
+        <div class="hint">&#9660;&nbsp; rarer answers sink deeper &nbsp;&#9660;</div>
+    </section>
+
+    <section id="introCard" class="card panel scroll" hidden>
+        <button type="button" class="intro-back" id="introBack" hidden>&larr; Back to dive</button>
+        <div class="eyebrow">Custom dive</div>
+        <h2 id="introTitle"></h2>
+        <div class="small" id="introMeta"></div>
+        <div class="actions"><button class="btn pulse" id="introStart">Dive in</button></div>
+        <div class="small gap">SCORECARD</div>
+        <div class="board" id="introBoard"></div>
+        <div id="cmtSlotIntro"><button class="cmt-toggle" id="cmtToggle" type="button" hidden>View comments</button>
+            <div class="cmts" id="cmtBox" hidden>
+                <div class="small gap">COMMENTS <span id="cmtCount"></span></div>
+                <form id="cmtForm" autocomplete="off">
+                    <div class="cmt-row"><input class="field" id="cmtName" maxlength="20" placeholder="your name"><input class="field" id="cmtText" maxlength="200" placeholder="say something about this dive"><button class="btn dark" id="cmtSend">post</button></div>
+                    <div class="cmt-msg" id="cmtMsg" aria-live="polite"></div>
+                </form>
+                <div class="cmt-list" id="cmtList"></div>
+            </div>
+        </div>
+        <button class="report" id="reportDive" type="button">Report this dive</button>
+    </section>
+
+    <section id="createCard" class="card panel scroll" hidden>
+        <a class="link-btn card-home" id="cHome" href="/">&larr; Home</a>
+        <button class="c-edit-top" id="cEditTop" type="button" hidden title="Edit one of your dives">&#9998; Edit</button>
+        <div class="eyebrow">Create a dive</div>
+        </div>
+        <h2 id="cHead">Make your own krillion</h2>
+        <div class="c-land" id="cLand" hidden>
+            <button class="cl-tile" id="cLandNew" type="button"><i class="cl-ic" style="--c:#ff5d8f">+</i><b>Create a dive</b><span>Write your own prompts and answers.</span></button>
+            <button class="cl-tile" id="cLandEdit" type="button"><i class="cl-ic" style="--c:#ffd166">&#9998;</i><b>Your dives <em id="cLandN"></em></b><span>Edit or play one you made.</span></button>
+            <a class="cl-tile" href="/code"><i class="cl-ic" style="--c:#4de3ff">&#9654;</i><b>Play a dive</b><span>Community dives, or paste a code.</span></a>
+        </div>
+        <button class="link-btn" id="cLandBack" type="button" hidden>&larr; Back</button>
+        <button class="link-btn" id="cEditOpen" type="button" hidden>Want to edit an old dive?</button>
+        <button class="link-btn" id="cEditCancel" type="button" hidden>&larr; Make a new dive instead</button><button class="link-btn" id="cEditOther" type="button" hidden>Edit your other dives &rarr;</button>
+        <div class="c-pick" id="cPick" hidden>
+            <p class="small dim">Pick one of your dives to edit. Your link stays the same.</p>
+            <div class="comm-items" id="cMine"></div>
+        </div>
+        <p class="small">Write prompts and the answers you'll accept, and give each answer a tier. A <b class="gold">One in a krillion</b> answer sets off the big animation. One prompt with one secret answer makes a quick krill.</p>
+        <div class="row2">
+            <input class="field" id="cTitle" maxlength="60" placeholder="Dive title (Default: The Daily Dive)">
+            <input class="field" id="cCreator" maxlength="24" placeholder="Your name (optional)">
+        </div>
+        <div class="c-tags" id="cTags" role="group" aria-label="Dive tags"><span class="small">Tags <span class="dim">(pick up to 3)</span>:</span>
+        </div>
+        <div class="c-custom">
+            <h3 class="c-sub">Customize your dive</h3>
+            <label class="small c-desc-opt"><input type="checkbox" id="cDescOn"> Want custom descriptions? <span class="dim">(a line shown when someone catches that answer)</span></label>
+            <details class="rar-box" id="cRarBox">
+                <summary>Custom rarities <span class="dim">(optional)</span></summary>
+                <p class="small dim">Make up to 3 of your own rarities for this dive. Then pick one in an answer's rarity menu below (or choose "+ Custom rarity…" right there).</p>
+                <div id="cRars"></div>
+                <button class="add-a" id="cAddRar" type="button">+ rarity</button>
+            </details>
+            <details class="rar-box" id="cTierBox">
+                <summary>Tiers <span class="dim">(rename them or change their points)</span></summary>
+                <p class="small dim">Leave a box empty to keep the usual name or points. Points go from 1 to 100.</p>
+                <div id="cTiers"></div>
+                <button class="add-a" id="cTierReset" type="button">Reset tiers</button>
+            </details>
+            <p class="small c-shallow" id="cShallow" hidden></p>
+        </div>
+        <h3 class="c-sub c-sub-q">Prompts</h3>
+        <div class="q-foldall"><button class="btn ghost mini" id="cFoldAll" type="button">Collapse all prompts</button></div>
+        <div class="c-qtabs" id="cQTabs" role="tablist" aria-label="Prompts"></div>
+        <div id="cQuestions"></div>
+        <button class="add add-prompt" id="cAddQ2" type="button" hidden>+ Add prompt</button>
+        <h3 class="c-sub c-sub-set">Dive settings</h3>
+        <div class="start-opt" role="radiogroup" aria-label="How your dive opens"><span class="small">Players start on:</span>
+            <label><input type="radio" name="cStart" value="page" checked><span>Home-style page</span></label>
+            <label><input type="radio" name="cStart" value="card"><span>Dive card</span></label></div>
+        <div class="start-opt secs-opt"><label class="small" for="cSecs">Time per prompt:</label>
+            <select id="cSecs"><option value="10">10 seconds</option><option value="25" selected>25 seconds</option><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60">1 minute</option><option value="0">No time limit</option></select></div>
+        <div class="start-opt vis-opt" role="radiogroup" aria-label="Dive visibility"><span class="small">Dive visibility:</span>
+            <label><input type="radio" name="cVis" value="private" checked><span>Private <small class="dim">(only people with the link)</small></span></label>
+            <label><input type="radio" name="cVis" value="public"><span>Public <small class="dim">(listed in community dives)</small></span></label></div>
+        <label class="pub-opt pub-old" hidden><input type="checkbox" id="cPublic"><span>List it in <b>community dives</b> so anyone can find and play it. Otherwise only people with the link can. <small class="dim">Public dives need at least 3 prompts, with 2 or more answers each.</small></span></label>
+        <div class="pub-rules" id="cRules" hidden>
+            <p class="small"><b>Public dives need at least 3 prompts, with 2 or more answers each.</b></p>
+            <p class="small">Only list dives that are finished and well made: real prompts, sensible answers. One listed dive a day goes up straight away; more wait for review.</p>
+            <label class="pub-opt"><input type="checkbox" id="cTos"><span>I agree to the <a href="/legal/community.html" target="_blank" rel="noopener">community dive rules</a>: no hate speech, slurs, harassment, sexual content, ads, spam or personal info.</span></label>
+        </div>
+        <div class="actions">
+            <button class="btn ghost" id="cAddQ" type="button" hidden>+ New prompt</button>
+            <button class="btn ghost" id="cCancel" type="button">Cancel</button>
+            <button class="btn pink glow" id="cSave" type="button">Publish dive</button>
+        </div>
+        <div class="err" id="cErr"></div>
+    </section>
+
+    <section id="sharedCard" class="card panel" hidden>
+        <a class="back-out" id="sharedBack" href="/create">&larr; Back to create a dive</a>
+        <div class="eyebrow" id="sharedHead">Dive published</div>
+        <h2 id="sharedTitle"></h2>
+        <p class="small">Send this link to your friends. Everyone who plays it lands on your dive's scorecard.</p>
+        <div class="link"><input class="field" id="sharedUrl" readonly><button class="btn" id="copyBtn" type="button">Copy</button></div>
+        <div class="actions"><a class="btn pink" id="sharedPlay">Play it</a></div>
+        <p class="small dim ig-note">Planning to use this for a promotion on Instagram? Tag us <a href="https://www.instagram.com/krillion.ca/" target="_blank" rel="noopener noreferrer">@krillion.ca</a>!</p>
+    </section>
+
+    <section id="resultsCard" hidden>
+        <div class="res">
+            <div class="res-head"><span class="wordmark">Krillion</span><span class="res-tag" id="resEyebrow">DIVE COMPLETE</span></div>
+            <div class="res-score"><span id="resPoints">0</span><small id="resDepth">-0m</small></div>
+            <div class="res-compare" id="resCompare" hidden></div>
+            <div class="rank" id="resRank"></div>
+
+            <div id="distBox">
+                <svg id="dist" viewBox="0 0 450 130" preserveAspectRatio="none"></svg>
+                <div class="dist-axis" id="distAxis"></div>
+                <div class="res-better" id="resBetter"></div>
+            </div>
+
+            <h4 class="rule"><span>Dive log</span><em>deeper = rarer</em></h4>
+            <svg id="diveLog" viewBox="0 0 450 260"></svg>
+
+            <h4 class="rule"><span>The bearing</span></h4>
+            <div class="bearing" id="bearing"></div>
+
+            <div id="lbBox" hidden>
+                <h4 class="rule"><span>Leaderboards</span><em>top divers on krillion.ca</em></h4>
+                <form class="link" id="lbForm"><input class="field" id="lbName" maxlength="20" placeholder="Your name"><button class="btn pink">Post</button></form>
+                <p class="small dim lb-note" id="lbNameNote" hidden>Posting as “<span id="lbNameShow"></span>”. <a href="/account">Change it in My Krillion</a></p>
+                <div class="err" id="lbErr"></div>
+                <div class="lb" id="lbResults"></div>
+            </div>
+
+            <div id="resPost" hidden>
+                <h4 class="rule"><span>Leaderboards</span><em>top divers on this dive</em></h4>
+                <form class="link" id="postForm"><input class="field" id="postName" maxlength="20" placeholder="Your name"><button class="btn pink">Post</button></form>
+                <div class="err" id="postErr"></div>
+                <div class="board" id="resBoard"></div>
+            </div>
+
+
+            <div class="res-actions">
+                <button class="btn pink wide glow" id="copyResult" type="button">Share result</button>
+                <button class="btn wide" id="againBtn" type="button">Dive again</button>
+                <div class="row-btns">
+                    <a class="btn dark" href="/archive">Archive &#10226;</a>
+                    <a class="btn dark glow" href="/create">Create a dive &rarr;</a>
+                    <a class="btn dark" href="/">Home</a>
+                    <button class="btn dark" id="codeBtn" type="button">Play a dive &rarr;</button>
+                </div>
+            </div>
+
+            <div class="igBox">
+                <div class="igTag"><svg viewBox="0 0 20 20" fill="currentColor" shape-rendering="crispEdges" aria-hidden="true"><path d="M5 2h10v2h2v2h1v8h-1v2h-2v2H5v-2H3v-2H2V6h1V4h2z M5 5v10h10V5z M8 7h4v1h1v4h-1v1H8v-1H7V8h1z M14 5h1v1h-1z" fill-rule="evenodd"/></svg>Instagram</div>
+                <div class="igRow">
+                    <div>
+                        <div class="igTitle">Follow us on Instagram</div>
+                        <div class="igHandle">@krillion.ca</div>
+                        <div class="igSub">Keep up with Krillion between dives.</div>
+                    </div>
+                    <a class="igFollow" href="https://www.instagram.com/krillion.ca/" target="_blank" rel="noopener noreferrer">Follow &#8599;</a></div>
+            </div>
+
+            <h4 class="rule"><span>The catch</span><em>tap a round for every answer</em></h4>
+            <div class="catch" id="resLog"></div>
+
+            <div id="logbookBox">
+                <h4 class="rule"><span>Logbook</span></h4>
+                <div class="logbook" id="logbook"></div>
+                <div class="next" id="nextDive"></div>
+            </div>
+            <div class="res-foot">
+                <!-- instagram: fill in the href and remove "hidden" once you have the account -->
+                <p class="res-links">found a bug? <a href="mailto:support@krillion.ca" id="lnkContact">contact us</a><a href="mailto:business@krillion.ca" id="lnkBiz">business inquiries</a><a href="https://www.instagram.com/krillion.ca/" id="lnkInsta" target="_blank" rel="noopener noreferrer">instagram</a>
+                    <a
+                        href="/legal/privacy.html">privacy</a><a href="/legal/terms.html">terms</a></p>
+                <form class="idea" id="ideaForm" autocomplete="off">
+                    <label for="ideaText">got any suggestions or ideas for the questions? tell us what to add!</label>
+                    <div class="idea-row"><input class="field" id="ideaText" maxlength="300" placeholder="Name a ..."><button class="btn dark" id="ideaSend">submit</button></div>
+                    <div class="idea-msg" id="ideaMsg" aria-live="polite"></div>
+                </form>
+                <div class="rate" id="rateBox">
+                    <p id="rateLbl">how was that dive? 1 = meh &middot; 5 = great</p>
+                    <div class="rate-row" role="radiogroup" aria-labelledby="rateLbl"><button type="button" role="radio" aria-checked="false" data-r="1">1</button><button type="button" role="radio" aria-checked="false" data-r="2">2</button><button type="button" role="radio" aria-checked="false" data-r="3">3</button>
+                        <button
+                            type="button" role="radio" aria-checked="false" data-r="4">4</button><button type="button" role="radio" aria-checked="false" data-r="5">5</button></div>
+                </div>
+                <div id="cmtSlotRes"></div>
+            </div>
+        </div>
+        </div>
+    </section>
+
+
+    <!-- birth year, asked once (off until real ads go live): picks normal or kid-safe ads; stays on this device -->
+    <div class="age-wrap" id="ageWrap" hidden>
+        <section class="age-card" role="dialog" aria-modal="true" aria-labelledby="ageTitle">
+            <div class="eyebrow">Krillion</div>
+            <h2 id="ageTitle">Quick question</h2>
+            <label class="age-q" for="ageYear">What year were you born?</label>
+            <input class="field age-year" id="ageYear" type="text" inputmode="numeric" maxlength="4" placeholder="e.g. 2000" autocomplete="off">
+            <div class="age-actions"><button class="btn pink" id="ageGo" type="button" disabled>Continue</button><button class="link-btn age-skip" id="ageSkip" type="button">Skip</button></div>
+            <p class="small dim age-note">Only saved on this device. It's used to pick which kind of ads you see, nothing else.</p>
+        </section>
+    </div>
+    <section id="codeCard" class="card panel scroll" hidden>
+        <div class="code-top">
+            <div>
+                <div class="eyebrow">Custom dive</div>
+                <h2>Play a dive</h2>
+                <p class="small">Paste the code, or the whole link someone sent you.</p>
+            </div>
+            <div class="code-go">
+                <div class="link"><input class="field" id="codeInput" maxlength="80" placeholder="e.g. abc23xyz"><button class="btn pink" id="codeGo" type="button">Go</button></div>
+                <div class="err" id="codeErr"></div>
+            </div>
+        </div>
+        <div class="code-menu" id="codeMenu">
+            <button class="code-link" id="codeComm" type="button">View community-made dives</button>
+            <button class="code-link" id="codeRecent" type="button" hidden>Your recent dives</button>
+        </div>
+        <div id="brView" hidden>
+            <button class="link-btn br-back" id="brBack" type="button">&larr; Back</button>
+            <div class="br-bar" id="brBar"></div>
+            <div class="dive-browse" id="browse">
+                <p class="small dim">Loading dives…</p>
+            </div>
+            <p class="small dim br-note" id="brNote" hidden>The community list updates every hour, so new dives and play counts can take up to an hour to show.</p>
+        </div>
+        <div class="code-foot">
+            <p class="small dim make-own">Want your own? <a href="/create">Make one here!</a></p>
+            <div class="actions"><a class="btn ghost" href="/">Home</a></div>
+        </div>
+    </section>
+
+    <section id="partyCard" class="card panel scroll party" hidden>
+        <div class="eyebrow">Multiplayer</div>
+        <div class="pd-bg" aria-hidden="true"><i class="k1"></i><i class="k2"></i><i class="k3"></i><img class="f1" src="/tiers/schooler.png" alt=""><img class="f2" src="/tiers/rare.png" alt=""><img class="f3" src="/tiers/deepcut.png" alt=""><img class="f4" src="/tiers/leviathan.png" alt=""></div>
+        <div class="pd-modal" id="pHow" hidden>
+            <div class="pd-modal-box" role="dialog" aria-modal="true" aria-labelledby="pHowT"><button class="pd-x" id="pHowX" type="button" aria-label="Close">X</button>
+                <div class="pd-kick">Multiplayer</div>
+                <h2 id="pHowT">How to play</h2>
+                <ol>
+                    <li>Everyone gets the same prompt on the same clock. You have 25 seconds to answer.</li>
+                    <li>Rarer answers sink you deeper. If everyone says it, you barely move.</li>
+                    <li>Each answer has to be new. Deepest diver after the last prompt wins.</li>
+                </ol><button class="pd-got" id="pHowOk" type="button">Got it</button></div>
+        </div>
+        <div class="pd-modal" id="pNameSet" hidden>
+            <div class="pd-modal-box" role="dialog" aria-modal="true" aria-labelledby="pNameSetT"><button class="pd-x" id="pNameSetX" type="button" aria-label="Close">X</button>
+                <div class="pd-kick">Lobby</div>
+                <h2 id="pNameSetT">Change your name</h2>
+                <form class="p-namerow" id="pNameForm" autocomplete="off"><input class="field" id="pNewName" maxlength="16" placeholder="your name"><button class="btn ghost p-dice" type="button" id="pNewDice" title="random name" aria-label="random name">🎲</button></form>
+                <p class="small dim" id="pNameMsg" aria-live="polite"></p>
+                <button class="pd-got" id="pNameOk" type="button">Save</button></div>
+        </div>
+        <div class="pd-modal" id="pRoomSet" hidden>
+            <div class="pd-modal-box" role="dialog" aria-modal="true" aria-labelledby="pRoomSetT"><button class="pd-x" id="pRoomSetX" type="button" aria-label="Close">X</button>
+                <div class="pd-kick">Host only</div>
+                <h2 id="pRoomSetT">Room settings</h2>
+                <div class="p-room-opts">
+                    <div><label class="p-lbl" for="pVis">visibility</label><select class="field" id="pVis"><option value="private">Private (code only)</option><option value="public">Public (listed)</option></select></div>
+                    <div><label class="p-lbl" for="pMax">size</label><select class="field" id="pMax"></select></div>
+                </div>
+                <p class="small dim">Public rooms show in the Public rooms list for anyone to join. Size is the most divers allowed in.</p>
+                <button class="pd-got" id="pRoomSetOk" type="button">Done</button></div>
+        </div>
+        <div id="pJoin">
+            <div class="pd-title">
+                <div class="pd-logo">KRILLION<img class="pd-mascot" src="/tiers/krillion.png" alt="" width="44" height="44"></div>
+                <h2 class="pd-tag">MULTIPLAYER</h2>
+                <div class="pd-online" id="pOnline" hidden><i></i><span id="pOnlineN"></span></div>
+                <div class="pd-sub">same prompts &middot; same clock &middot; rarer answers sink deeper</div>
+                <p class="pd-desc">Krillion&#39;s multiplayer dive. Everyone gets the same prompts on the same clock, and the rarest answers sink deepest. Play with friends in a private room or join a public one. Deepest diver wins.</p>
+            </div>
+            <div class="pd-cols">
+                <div class="pd-col">
+                    <div class="pd-panel">
+                        <h3>Who&#39;s diving <button class="pd-how" type="button" id="pHowBtn">How to play</button></h3>
+                        <label class="pd-label" for="pName">your name</label>
+                        <div class="p-namerow"><input class="field" id="pName" maxlength="16" placeholder="what the reef calls you" autocomplete="off"><button class="btn ghost p-dice" type="button" id="pDice" title="random name" aria-label="random name">🎲</button></div>
+                        <div class="pd-keys" id="pKeys"></div>
+                    </div>
+                </div>
+                <div class="pd-col pd-mid">
+                    <div class="pd-panel">
+                        <h3>Play now</h3>
+                        <button class="beginBtn pd-big" id="pQuick" type="button">Quick play</button>
+                        <span class="pd-hint">join a public room with randoms</span>
+                    </div>
+                    <div class="pd-panel">
+                        <h3>Host</h3>
+                        <div class="pd-vis" role="radiogroup" aria-label="Room type"><button type="button" role="radio" aria-checked="false" data-vis="private">Private</button><button type="button" role="radio" aria-checked="true" data-vis="public">Public</button></div>
+                        <button class="beginBtn pd-big" id="pCreate" type="button">&#9660; Host a room &#9660;</button>
+                        <span class="pd-hint" id="pVisHint">private &middot; friends join with the code</span>
+                    </div>
+                    <div class="pd-panel">
+                        <h3>Join by code</h3>
+                        <form class="pd-coderow" id="pJoinForm" autocomplete="off"><input class="field" id="pCode" maxlength="5" placeholder="KRILL"><button class="pd-join" type="submit">JOIN</button></form>
+                        <p class="p-err" id="pErr" aria-live="polite"></p>
+                    </div>
+                </div>
+                <div class="pd-col">
+                    <div class="pd-panel" id="pRecentWrap" hidden>
+                        <h3>Recent rooms</h3>
+                        <div class="pd-rooms" id="pRecent"></div>
+                    </div>
+                    <div class="pd-panel pd-rooms-panel">
+                        <h3>Public rooms <small id="pRoomsN"></small></h3>
+                        <div class="pd-rooms" id="pRooms">
+                            <p class="pd-empty">Loading rooms&hellip;</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div id="pLobby" hidden>
+            <h2 id="pRoomTitle">Room</h2>
+            <p class="small" id="pRoomSub"></p>
+            <div class="p-topbtns"><button type="button" class="p-music" id="pMusic" aria-pressed="false">&#9834; lobby music: off</button><button type="button" class="p-music" id="pRoomBtn" hidden>&#9881; room settings</button><button type="button" class="p-music" id="pNameBtn">&#9998; change name</button>
+                <button
+                    type="button" class="p-music" id="pShareBtn">&#128279; share link</button>
+            </div>
+            <h3 class="pd-h">Divers <small id="pCount"></small></h3>
+            <div class="p-players pd-wait" id="pPlayers"></div>
+            <div class="p-settings" id="pSettings" hidden>
+                <h3 class="pd-h">Room settings</h3>
+                <label class="p-lbl" for="pMode">mode</label>
+                <select class="field" id="pMode">
+        <option value="normal">Normal (25s a prompt, 7 prompts)</option>
+        <option value="blitz">Blitz (12s a prompt, 7 prompts)</option>
+        <option value="marathon">Marathon (20s a prompt, 10 prompts)</option>
+        <option value="custom">Custom</option>
+      </select>
+                <label class="p-lbl" for="pSecs">time per prompt</label>
+                <select class="field" id="pSecs">
+        <option value="10">10 seconds</option><option value="12">12 seconds</option><option value="15">15 seconds</option><option value="20">20 seconds</option>
+        <option value="25" selected>25 seconds</option><option value="35">35 seconds</option><option value="45">45 seconds</option><option value="60">60 seconds</option>
+      </select>
+                <label class="p-lbl" for="pSource">prompts</label>
+                <select class="field" id="pSource">
+        <option value="mix">Random mix from the archive</option>
+        <option value="day">A past daily dive</option>
+        <option value="dive">Import a custom dive</option>
+        <option value="custom">Write your own</option>
+      </select>
+                <div class="p-opt" data-src="mix"><label class="p-lbl" for="pRounds">rounds</label><input class="field" id="pRounds" type="number" min="1" max="10" value="7"></div>
+                <div class="p-opt" data-src="day" hidden><label class="p-lbl" for="pDate">archive day</label><button class="field pd-daybtn" id="pDateBtn" type="button" aria-expanded="false">pick a day</button><select class="field pd-days" id="pDate" size="6" hidden></select></div>
+                <div class="p-opt" data-src="dive" hidden><label class="p-lbl" for="pDive">dive code (8 letters, from the dive link)</label><input class="field" id="pDive" maxlength="8" placeholder="abcd1234"></div>
+                <div class="p-opt" data-src="custom" hidden>
+                    <div id="pQsWrap">
+                        <p class="small">Write prompts and the answers you'll accept, and give each answer a tier. Only you can see the answers.</p>
+                        <div class="create p-qs" id="pQs"></div><button class="btn dark" id="pAddQ" type="button">+ add a prompt</button></div>
+                    <p class="small" id="pQsNote" hidden></p>
+                </div>
+            </div>
+            <p class="p-err" id="pLobbyErr" aria-live="polite"></p>
+            <div class="p-actions"><button class="beginBtn pd-big" id="pStart" type="button" hidden>&#9660; Start the dive &#9660;</button><button class="btn dark" id="pLeave" type="button">Leave room</button></div>
+            <button class="pd-report" id="pReportRoom" type="button">Report this room</button>
+        </div>
+        <div id="pGame" hidden>
+            <span class="p-count" id="pFinalCount" hidden></span>
+            <img class="pd-winimg" id="pWinImg" alt="" width="72" height="72" hidden><svg class="p-trophy" id="pTrophy" hidden viewBox="0 0 16 16" width="64" height="64" shape-rendering="crispEdges" aria-hidden="true"><path fill="#ffd84d" d="M4 1h8v1h3v4h-1v1h-1v1h-1v1h-1v1H9v2h2v1h1v2H4v-2h1v-1h2V9H5V8H4V7H3V6H2V5H1V2h3zM2 3v2h1v1h1V3zm10 0v3h1V5h1V3z"/><path fill="#fff3b0" d="M5 2h1v5H5z"/><path fill="#c9962a" d="M10 2h1v6h-1zM5 13h6v1H5z"/></svg>
+            <div class="p-round" id="pRoundLbl"></div>
+            <h2 class="p-prompt" id="pPrompt"></h2>
+            <div class="p-podium" id="pPodium" hidden></div>
+            <div class="p-reveal" id="pReveal"></div>
+            <div class="p-actions" id="pFinalActions" hidden><button class="beginBtn pd-big" id="pAgain" type="button">Play again</button><button class="beginBtn pd-big p-vote" id="pVote" type="button" hidden>Vote to play again</button><button class="btn dark" id="pLeave2" type="button">Leave room</button></div>
+            <div class="p-back small dim" id="pBackIn" hidden></div>
+        </div>
+    </section>
+    <div class="p-lobby-status ds-px" id="pLobbyStatus" hidden aria-live="polite"></div>
+    <div class="pd-startcd" id="pStartCd" hidden aria-live="polite"><small>match starting in</small><b id="pStartN">3</b></div>
+    <div class="pd-status ds-px" id="pStatus" hidden aria-live="polite"></div>
+    <button class="corner p-kick-open" id="pKickOpen" type="button" title="Report" aria-label="Report" hidden>&#9873;</button>
+    <div class="p-kick-panel" id="pKickPanel" hidden><b id="pKickTitle">Report</b><small id="pKickNeed"></small>
+        <div id="pKickList"></div><button class="btn dark" id="pKickClose" type="button">Close</button></div>
+    <aside class="p-rail" id="pRail" hidden aria-label="Divers' depths"></aside>
+    <div class="p-squares ds-px" id="pSquares" hidden aria-label="Each diver's prompts"></div>
+    <div class="p-board" id="pBoard" hidden aria-live="polite"></div>
+
+    <section id="lbCard" class="card panel scroll" hidden>
+        <button type="button" class="intro-back" id="lbBack" hidden>&larr; Back to archive</button>
+        <div class="eyebrow">Leaderboards</div>
+        <h2>Top divers</h2>
+        <p class="small">Finish today's dive and post your name to join. Weekly and monthly boards add up your daily depths. Boards update every hour; your own score shows right away.</p>
+        <div class="lb" id="lbPage"></div>
+        <button class="report" id="reportName" type="button">Report a name</button>
+    </section>
+
+    <section id="classCard" class="card panel scroll" hidden>
+        <div class="eyebrow cyan">For teachers</div>
+        <h2>Krillion in the classroom</h2>
+        <p class="small">A live quiz game for your class, like the ones your students already know, except the <b>rarest</b> right answer wins, not the fastest.</p>
+        <ul class="how">
+            <li><b>Make a dive</b> with your own prompts: vocab, science, history, anything with lots of right answers. Mark which answers are common and which are deep cuts.</li>
+            <li><b>Host a multiplayer room</b> and put the 5-letter code on the board. Students join on their own devices with lobby music while everyone gets in, then race the same clock.</li>
+            <li>After each prompt everyone sees who went deepest, so students learn the answers they didn't think of.</li>
+            <li>Krillion is unblocked on most school networks: it runs in any browser, Chromebooks included, with no accounts and no downloads.</li>
+            <li>Keep your dive private: only people with your link or room code can play it.</li>
+        </ul>
+        <div class="actions"><a class="btn pink" href="/create">Make a dive</a><a class="btn" href="/party">Host a room</a></div>
+        <p class="small class-guide">New to Krillion in class? Read the <a href="/guide/krillion-for-teachers">teacher guide</a> for lesson ideas by subject, tips and a quick FAQ, or see <a href="/guide/make-your-own-krillion">how to make a dive</a>.</p>
+    </section>
+
+    <section id="howCard" class="card panel scroll" hidden>
+        <div class="eyebrow cyan">How to play</div>
+        <h2>Go deep, not obvious</h2>
+        <ul class="how">
+            <li>Seven prompts a day, 25 seconds each.</li>
+            <li>Type any answer that fits. Rare answers sink you deeper; obvious ones barely count.</li>
+            <li>A wrong answer just says <b>no echo</b>. Keep trying until the clock runs out.</li>
+            <li>You get <b>one attempt</b> at each daily dive. Leaving mid-dive counts the rest as out of time.</li>
+            <li>Post your depth to the leaderboards, replay old days in the archive, or make your own dive for friends.</li>
+        </ul>
+        <div class="actions"><a class="btn pulse" href="/">Got it</a></div>
+    </section>
+
+    <section id="accountCard" hidden>
+        <div class="acc">
+            <a class="acc-brand" href="/">KRILLION</a>
+            <header class="acc-head">
+                <p class="acc-eyebrow">YOUR DIVER&rsquo;S LOGBOOK</p>
+                <h1>My Krillion</h1>
+                <p>Your dives, saved on this device.</p>
+            </header>
+            <h4 class="rule"><span>On this device</span></h4>
+            <dl class="acc-stats" id="accStats"></dl>
+            <p class="small dim">Streaks count days in a row you play the daily dive. Archive replays don't extend your streak.</p>
+            <h4 class="rule"><span>Leaderboard name</span></h4>
+            <form class="acc-name" id="accNameForm" autocomplete="off"><input class="field" id="accName" maxlength="20" placeholder="Your name"><button class="btn ghost p-dice" type="button" id="accDice" title="random name" aria-label="random name">🎲</button><button class="btn pink" type="submit">Save</button></form>
+            <p class="small dim" id="accNameMsg" aria-live="polite"></p>
+            <details class="community" id="accMineWrap" hidden>
+                <summary>Your dives <span class="dim" id="accMineCount"></span></summary>
+                <div class="comm-items" id="accMine"></div>
+            </details>
+            <h4 class="rule"><span>Completed dives</span></h4>
+            <div class="acc-row"><a href="/archive">Daily &amp; archive logbook &rarr;</a><span id="accDaily">0 daily</span></div>
+            <p class="small dim" id="accEmpty">Your logbook starts with your next dive. <a href="/daily">Play today's daily &rarr;</a></p>
+            <h4 class="rule"><span>Earned dive buddies</span></h4>
+            <p class="small dim">Tap an earned buddy to take it on your dives.</p>
+            <div class="acc-buddies" id="accBuddies"></div>
+            <footer class="acc-foot"><a href="/legal/privacy.html">Privacy</a><span>the better krillion.</span></footer>
+        </div>
+    </section>
+
+    <section id="archiveCard" class="card panel scroll" hidden>
+        <div class="eyebrow">Archive</div>
+        <h2>Past dives</h2>
+        <p class="small">The krillion archive: replay any earlier day, or play unlimited random prompts from past dives. Archive dives don't count toward your streak.</p>
+        <div class="actions"><button class="btn" id="randomBtn" type="button">Play random day</button><button class="btn ghost" id="unlimitedBtn" type="button">Play unlimited</button></div>
+        <div class="archive" id="archiveList"></div>
+    </section>
+    <div class="pd-modal" id="arcAsk" hidden>
+        <div class="pd-modal-box arc-ask" role="dialog" aria-modal="true" aria-labelledby="arcAskT"><button class="pd-x" id="arcAskX" type="button" aria-label="Close">X</button>
+            <div class="pd-kick" id="arcAskD"></div>
+            <h2 id="arcAskT">You've dived this one</h2>
+            <p class="small" id="arcAskS"></p>
+            <div class="actions"><button class="btn" id="arcAgain" type="button">Play again</button><button class="btn ghost" id="arcScores" type="button">Check scores</button></div>
+        </div>
+    </div>
+
+    <div id="bar" hidden>
+        <form id="answerForm" autocomplete="off">
+            <div class="sonar" id="sonar">
+                <svg viewBox="0 0 62 62"><circle cx="31" cy="31" r="27" fill="#0a1422" stroke="#123047" stroke-width="4"/>
+      <circle id="sonarRing" cx="31" cy="31" r="27" fill="none" stroke="#4de3ff" stroke-width="4" stroke-dasharray="169.6" stroke-dashoffset="0"/></svg>
+                <span id="timeLbl">25</span>
+            </div>
+            <div id="feedback" aria-live="polite"></div>
+            <input id="answer" maxlength="80" autocapitalize="off" spellcheck="false" placeholder="your answer" aria-label="Your answer">
+            <button class="btn pink" id="diveBtn">Dive</button>
+            <div class="timeline"><i id="timeBar"></i></div>
+        </form>
+    </div>
+    <div id="pill" class="panel" hidden>descending &middot; the clock starts in <b id="pillN">3</b></div>
+
+    <section id="verdict" class="panel" hidden>
+        <img id="vImg" alt="">
+        <div class="tier" id="vTier"></div>
+        <div class="vq" id="vWord"></div>
+        <div class="vline"><span id="vPts">+0 PTS</span> &middot; <b id="vSink">sink 0m</b></div>
+        <div class="quip" id="vQuip"></div>
+        <div class="ans" id="vAns"></div>
+    </section>
+    <button class="btn ghost" id="descend" type="button" hidden>Descend &#9660;</button>
+    <div id="krillionFx" hidden></div>
+    <div id="banner" role="alert" hidden></div>
+
+    <!--chunks-->
+    <link rel="modulepreload" href="/assets/chunk.5TOUWVK3.js">
+    <link rel="modulepreload" href="/assets/chunk.AHF4LLHY.js">
+    <link rel="modulepreload" href="/assets/chunk.HPB7NZ2Z.js">
+    <link rel="modulepreload" href="/assets/chunk.SO7B44UJ.js">
+    <!--/chunks-->
+    <script type="module" src="/assets/app.XJWV45KB.js"></script>
+    <div class="ts-box" id="tsBox" hidden></div>
+    <div class="pd-modal" id="featRate" hidden>
+        <div class="pd-modal-box" role="dialog" aria-modal="true" aria-labelledby="featRateT"><button class="pd-x" id="featRateX" type="button" aria-label="Close">X</button>
+            <div class="pd-kick">★ Featured dive</div>
+            <h2 id="featRateT">Was this a good dive?</h2>
+            <p class="small dim">Give it a rating!</p>
+            <div class="rate-row feat-stars" role="radiogroup" aria-labelledby="featRateT"><button type="button" role="radio" aria-checked="false" data-fr="1">1 ★</button><button type="button" role="radio" aria-checked="false" data-fr="2">2 ★</button><button type="button" role="radio" aria-checked="false" data-fr="3">3 ★</button>
+                <button
+                    type="button" role="radio" aria-checked="false" data-fr="4">4 ★</button><button type="button" role="radio" aria-checked="false" data-fr="5">5 ★</button></div>
+            <p class="small dim" id="featRateMsg" aria-live="polite"></p>
+        </div>
+    </div>
+    <div class="ann-bar" id="annBar" hidden role="status"><span id="annText"></span><button type="button" id="annX" aria-label="Close announcement">&times;</button></div>
+    <div class="site-update" id="siteUpdate" hidden role="status"><span>Site has been updated!</span><button type="button" id="siteUpdateBtn">Refresh</button><button type="button" class="su-x" id="siteUpdateX" aria-label="Dismiss">&times;</button></div>
+</body>
+
+</html>
