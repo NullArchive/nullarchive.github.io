@@ -1,35 +1,52 @@
-// Static stand-in for the Krillion game server, for hosting on GitHub Pages.
-// Answers the app's /api/... requests in the browser from /prompts.json.
-// Each daily dive is 7 random prompts; finishing one makes the next request a new dive.
+// Single-player stand-in for the Krillion game server, used on GitHub Pages and on the Worker.
+// Answers the app's /api/... requests in the browser. Prompts come from /prompts/index.json and
+// each prompt's answers from /prompts/<id>.json, loaded only when that prompt is played.
+// Multiplayer (/api/party/...) goes to the Cloudflare Worker.
 (function () {
   "use strict";
   var realFetch = window.fetch.bind(window);
-  // Multiplayer runs on the Cloudflare Worker; everything else is answered in the browser.
-  var PARTY_SERVER = "https://krillion.veryamgryboi.workers.dev";
-  var STATE_KEY = "krillionStatic.state";
-  var dataP = null;
+  var WORKER = "https://krillion.veryamgryboi.workers.dev";
+  // On the Worker itself, multiplayer is same-origin; elsewhere (GitHub Pages) it goes to the Worker.
+  var PARTY_SERVER = location.hostname.endsWith(".workers.dev") || location.hostname === "127.0.0.1" ||
+    location.hostname === "localhost" ? "" : WORKER;
+  var STATE_KEY = "krillionStatic.state.v2";
+  var indexP = null;
+  var promptCache = new Map();
 
-  function load() {
-    if (!dataP) {
-      dataP = realFetch("/prompts.json").then(function (r) { return r.json(); }).then(function (d) {
+  function loadIndex() {
+    if (!indexP) {
+      indexP = realFetch("/prompts/index.json").then(function (r) { return r.json(); }).then(function (d) {
         var byId = {};
-        d.prompts.forEach(function (p) {
-          var lookup = {}, items = [];
-          p.answers.forEach(function (a) {
-            var item = { answer: a[0][0], tier: a[1], score: a[2] };
-            items.push(item);
-            a[0].forEach(function (n) {
-              var k = norm(n);
-              if (!(k in lookup)) lookup[k] = item;
-              if (k.slice(-1) !== "s" && !((k + "s") in lookup)) lookup[k + "s"] = item;
-            });
-          });
-          byId[p.id] = { id: p.id, text: p.text, lookup: lookup, items: items };
-        });
+        d.prompts.forEach(function (p) { byId[p.id] = p; });
         return { list: d.prompts.map(function (p) { return p.id; }), byId: byId };
       });
     }
-    return dataP;
+    return indexP;
+  }
+
+  function loadPrompt(id) {
+    if (!promptCache.has(id)) {
+      var p = realFetch("/prompts/" + encodeURIComponent(id) + ".json").then(function (r) {
+        if (!r.ok) throw new Error("missing prompt");
+        return r.json();
+      }).then(function (d) {
+        var lookup = {}, items = [];
+        d.answers.forEach(function (a) {
+          var item = { answer: a[0][0], tier: a[1], score: a[2] };
+          items.push(item);
+          a[0].forEach(function (n) {
+            var k = norm(n);
+            if (!(k in lookup)) lookup[k] = item;
+            if (k.slice(-1) !== "s" && !((k + "s") in lookup)) lookup[k + "s"] = item;
+          });
+        });
+        return { lookup: lookup, items: items };
+      });
+      p.catch(function () { promptCache.delete(id); });
+      promptCache.set(id, p);
+      if (promptCache.size > 16) promptCache.delete(promptCache.keys().next().value);
+    }
+    return promptCache.get(id);
   }
 
   function norm(s) {
@@ -41,6 +58,7 @@
   function similarity(a, b) {
     var m = a.length, n = b.length;
     if (!m || !n) return 0;
+    if (Math.abs(m - n) > Math.max(m, n) * 0.25) return 0;
     var prev = [], cur = [], i, j;
     for (j = 0; j <= n; j++) prev[j] = j;
     for (i = 1; i <= m; i++) {
@@ -53,9 +71,9 @@
     return 1 - prev[n] / Math.max(m, n);
   }
 
-  function check(db, pid, answer) {
-    var p = db.byId[pid];
-    if (!p) return { score: 0 };
+  async function check(pid, answer) {
+    var p;
+    try { p = await loadPrompt(pid); } catch (e) { return { score: 0 }; }
     var k = norm(answer);
     var hit = p.lookup[k];
     if (hit) return Object.assign({}, hit);
@@ -88,7 +106,9 @@
     var s = getState();
     s.dives = s.dives || {};
     s.finished = s.finished || [];
-    if (!s.current || s.finished.indexOf(s.current) >= 0 || !s.dives[s.current]) {
+    var cur = s.current && s.dives[s.current];
+    var stale = !cur || cur.some(function (id) { return !db.byId[id]; });
+    if (stale || s.finished.indexOf(s.current) >= 0) {
       var ids = [];
       while (ids.length < Math.min(7, db.list.length)) {
         if (!s.deck || !s.deck.length) s.deck = shuffle(db.list.slice());
@@ -103,6 +123,7 @@
       s.current = d.toISOString().slice(0, 10);
       s.dives[s.current] = ids;
       setState(s);
+      ids.slice(0, 2).forEach(function (i) { loadPrompt(i).catch(function () {}); }); // warm the first rounds
     }
     return { date: s.current, number: Object.keys(s.dives).length, ids: s.dives[s.current] };
   }
@@ -115,7 +136,7 @@
   }
 
   async function api(url, init) {
-    var db = await load();
+    var db = await loadIndex();
     var path = url.pathname, q = url.searchParams;
     var method = (init && init.method || "GET").toUpperCase();
     var body = {};
@@ -129,26 +150,35 @@
         prompts: t.ids.map(function (id) { return { id: id, text: db.byId[id].text }; })
       });
     }
-    if (path === "/api/check") return json(check(db, q.get("p"), q.get("a")));
+    if (path === "/api/check") {
+      var r = await check(q.get("p"), q.get("a"));
+      // load the next prompt in the background while this one is being answered
+      var st = getState(), ids = (st.dives || {})[q.get("date")] || [], i = ids.indexOf(q.get("p"));
+      if (i >= 0 && ids[i + 1]) loadPrompt(ids[i + 1]).catch(function () {});
+      return json(r);
+    }
     if (path === "/api/reveal") {
-      var p = db.byId[q.get("p")];
-      var items = p ? p.items.slice() : [];
+      var p;
+      try { p = await loadPrompt(q.get("p")); } catch (e) { p = { items: [] }; }
+      var items = p.items.slice();
       var counts = { all: items.length };
       items.forEach(function (i) { counts[i.tier] = (counts[i.tier] || 0) + 1; });
       if (q.get("tier")) items = items.filter(function (i) { return i.tier === q.get("tier"); });
       if (q.get("q")) items = items.filter(function (i) { return norm(i.answer).indexOf(norm(q.get("q"))) >= 0; });
-      items.sort(function (a, b) { return b.score - a.score || a.answer.localeCompare(b.answer); });
       var off = Number(q.get("offset") || 0);
       return json({ counts: counts, items: items.slice(off, off + 50), total: items.length });
     }
     if (path === "/api/finish" && method === "POST") {
-      var s = getState(), ids = (s.dives || {})[body.date] || [], points = 0;
-      (body.answers || []).forEach(function (a, i) { if (a && ids[i]) points += check(db, ids[i], a).score || 0; });
+      var s = getState(), dids = (s.dives || {})[body.date] || [], points = 0;
+      var answers = body.answers || [];
+      for (var k = 0; k < answers.length; k++) {
+        if (answers[k] && dids[k]) points += (await check(dids[k], answers[k])).score || 0;
+      }
       s.finished = (s.finished || []).concat([body.date]);
       setState(s);
       var hist = new Array(71).fill(0);
       hist[Math.min(70, Math.round(points / 700 * 70))] = 1;
-      return json({ rounds: ids.map(function () { return {}; }), run: "local", points: points, hist: hist, players: 1, better: null });
+      return json({ rounds: dids.map(function () { return {}; }), run: "local", points: points, hist: hist, players: 1, better: null });
     }
     if (path === "/api/archive") return json({ dates: [today(db).date] });
     var defaults = {
@@ -164,32 +194,37 @@
     try {
       var url = new URL(typeof input === "string" ? input : input.url, location.href);
       if (url.origin === location.origin && url.pathname.indexOf("/api/party/") === 0) {
-        return realFetch(PARTY_SERVER + url.pathname + url.search, init);
+        return PARTY_SERVER ? realFetch(PARTY_SERVER + url.pathname + url.search, init) : realFetch(input, init);
       }
       if (url.origin === location.origin && url.pathname.indexOf("/api/") === 0) return api(url, init);
     } catch (e) {}
     return realFetch(input, init);
   };
 
-  // The game opens its multiplayer socket on its own host; send it to the Worker instead.
-  var RealWebSocket = window.WebSocket;
-  function PartySocket(u, protocols) {
-    try {
-      var url = new URL(u, location.href);
-      if (url.host === location.host && url.pathname === "/api/party/ws") {
-        u = PARTY_SERVER.replace(/^http/, "ws") + url.pathname + url.search;
-      }
-    } catch (e) {}
-    return protocols === undefined ? new RealWebSocket(u) : new RealWebSocket(u, protocols);
+  // The game opens its multiplayer socket on its own host; off the Worker, send it to the Worker.
+  if (PARTY_SERVER) {
+    var RealWebSocket = window.WebSocket;
+    var PartySocket = function (u, protocols) {
+      try {
+        var url = new URL(u, location.href);
+        if (url.host === location.host && url.pathname === "/api/party/ws") {
+          u = PARTY_SERVER.replace(/^http/, "ws") + url.pathname + url.search;
+        }
+      } catch (e) {}
+      return protocols === undefined ? new RealWebSocket(u) : new RealWebSocket(u, protocols);
+    };
+    PartySocket.prototype = RealWebSocket.prototype;
+    ["CONNECTING", "OPEN", "CLOSING", "CLOSED"].forEach(function (k) { PartySocket[k] = RealWebSocket[k]; });
+    window.WebSocket = PartySocket;
   }
-  PartySocket.prototype = RealWebSocket.prototype;
-  ["CONNECTING", "OPEN", "CLOSING", "CLOSED"].forEach(function (k) { PartySocket[k] = RealWebSocket[k]; });
-  window.WebSocket = PartySocket;
 
   if (navigator.sendBeacon) {
     var realBeacon = navigator.sendBeacon.bind(navigator);
     navigator.sendBeacon = function (url, data) {
-      try { if (new URL(url, location.href).pathname.indexOf("/api/") === 0) return true; } catch (e) {}
+      try {
+        var bp = new URL(url, location.href).pathname;
+        if (bp.indexOf("/api/") === 0 && bp.indexOf("/api/party/") !== 0) return true;
+      } catch (e) {}
       return realBeacon(url, data);
     };
   }
