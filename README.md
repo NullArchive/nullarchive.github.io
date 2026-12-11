@@ -1,14 +1,16 @@
 # Krillion (static demo)
 
-A static, single-player demo of the krillion.ca frontend that runs on GitHub Pages.
-There's no game server: `api-shim.js` answers the app's `/api/...` requests in the
+A static demo of the krillion.ca frontend that runs on GitHub Pages.
+Single-player has no game server: `api-shim.js` answers the app's `/api/...` requests in the
 browser from `prompts.json`, and keeps your progress in local storage.
 
 - Each daily dive is 7 random prompts from a 42-prompt sample. Finish a dive and
   **Begin descent** starts a new one.
 - Answers are checked in your browser, so the full answer lists are public in
   `prompts.json`. This is a demo, not a competitive game.
-- Not available here: multiplayer, community dives, archive days, leaderboards and
+- Multiplayer (host a party, join by code, quick play) runs on a Cloudflare Worker at
+  krillion.veryamgryboi.workers.dev; `api-shim.js` sends `/api/party/...` there.
+- Not available here: community dives, archive days, leaderboards and
   creating dives.
 - `404.html` is a copy of `index.html` so links like `/daily` work on GitHub Pages.
 

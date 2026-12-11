@@ -4,6 +4,8 @@
 (function () {
   "use strict";
   var realFetch = window.fetch.bind(window);
+  // Multiplayer runs on the Cloudflare Worker; everything else is answered in the browser.
+  var PARTY_SERVER = "https://krillion.veryamgryboi.workers.dev";
   var STATE_KEY = "krillionStatic.state";
   var dataP = null;
 
@@ -151,8 +153,7 @@
     if (path === "/api/archive") return json({ dates: [today(db).date] });
     var defaults = {
       "/api/config": {}, "/api/streak": { best: 0 }, "/api/announce": { text: "" },
-      "/api/community": { dives: [] }, "/api/mydives": { dives: [] }, "/api/dives/plays": {},
-      "/api/party/rooms": { online: 0, rooms: [] }
+      "/api/community": { dives: [] }, "/api/mydives": { dives: [] }, "/api/dives/plays": {}
     };
     if (path in defaults) return json(defaults[path]);
     if (method === "POST") return json({ ok: true });
@@ -162,10 +163,28 @@
   window.fetch = function (input, init) {
     try {
       var url = new URL(typeof input === "string" ? input : input.url, location.href);
+      if (url.origin === location.origin && url.pathname.indexOf("/api/party/") === 0) {
+        return realFetch(PARTY_SERVER + url.pathname + url.search, init);
+      }
       if (url.origin === location.origin && url.pathname.indexOf("/api/") === 0) return api(url, init);
     } catch (e) {}
     return realFetch(input, init);
   };
+
+  // The game opens its multiplayer socket on its own host; send it to the Worker instead.
+  var RealWebSocket = window.WebSocket;
+  function PartySocket(u, protocols) {
+    try {
+      var url = new URL(u, location.href);
+      if (url.host === location.host && url.pathname === "/api/party/ws") {
+        u = PARTY_SERVER.replace(/^http/, "ws") + url.pathname + url.search;
+      }
+    } catch (e) {}
+    return protocols === undefined ? new RealWebSocket(u) : new RealWebSocket(u, protocols);
+  }
+  PartySocket.prototype = RealWebSocket.prototype;
+  ["CONNECTING", "OPEN", "CLOSING", "CLOSED"].forEach(function (k) { PartySocket[k] = RealWebSocket[k]; });
+  window.WebSocket = PartySocket;
 
   if (navigator.sendBeacon) {
     var realBeacon = navigator.sendBeacon.bind(navigator);
